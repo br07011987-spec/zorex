@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Messenger</title>
+  <style>
+    :root{
+      --bg:#0e0f12;--panel:#17191f;--panel2:#111318;--input:#242730;--soft:#23252b;--soft2:#1d1f24;
+      --text:#fff;--muted:#9ca3af;--border:rgba(255,255,255,.08);--blue:#2563eb;--green:#16a34a;
+      --red:#dc2626;--gray:#3b3f46;--bubble:#2a2e37;
+    }
+    body.light{
+      --bg:#f3f4f6;--panel:#fff;--panel2:#fff;--input:#eef2f7;--soft:#eef2f7;--soft2:#e5e7eb;
+      --text:#111827;--muted:#6b7280;--border:rgba(0,0,0,.08);--bubble:#e5e7eb;
+    }
+    *{box-sizing:border-box;margin:0;padding:0;font-family:Arial,sans-serif}
+    body{background:var(--bg);color:var(--text);min-height:100vh}
+    .hidden{display:none!important}
+    button{cursor:pointer;border:none}
+    input,textarea,select{width:100%;background:var(--input);color:var(--text);border:none;outline:none;border-radius:14px;padding:14px;font-size:15px;margin-bottom:10px}
+    textarea{min-height:90px;resize:vertical}
+    .auth-screen,.app-screen,.chat-screen{min-height:100vh}
+    .wrap{max-width:460px;margin:0 auto}
+    .card{background:var(--panel);border:1px solid var(--border);border-radius:22px;padding:18px;margin:14px}
+    .card h1,.card h2{margin-bottom:12px}
+    .muted{color:var(--muted)} .small{font-size:13px}
+    .row{display:flex;gap:10px}.row>*{flex:1}
+    .btn-blue{background:var(--blue);color:#fff;border-radius:14px;padding:14px}
+    .btn-green{background:var(--green);color:#fff;border-radius:14px;padding:14px}
+    .btn-red{background:var(--red);color:#fff;border-radius:14px;padding:14px}
+    .btn-gray{background:var(--gray);color:#fff;border-radius:14px;padding:14px}
+    .app{max-width:460px;margin:0 auto;min-height:100vh;background:var(--bg);position:relative;padding-bottom:90px}
+    .top{position:sticky;top:0;z-index:20;background:var(--bg);padding:14px 14px 10px}
+    .top-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
+    .chip-btn,.icon-btn{background:var(--soft2);color:var(--text);border:1px solid var(--border);border-radius:20px;padding:11px 14px;font-size:15px}
+    .icon-btn{width:52px;height:52px;padding:0;border-radius:18px;font-size:22px}
+    .title{font-size:22px;font-weight:bold}
+    .search-input{background:var(--soft);color:var(--text);border-radius:18px;padding:14px 16px;margin-bottom:10px}
+    .segment{display:flex;gap:4px;padding:4px;border-radius:22px;background:var(--panel);border:1px solid var(--border)}
+    .segment button{flex:1;background:transparent;color:var(--text);border-radius:18px;padding:11px 10px;font-size:15px}
+    .segment .active{background:var(--gray);color:#fff}
+    .list{padding-top:8px}
+    .chat-item{display:flex;gap:12px;padding:12px 14px;border-bottom:1px solid var(--border);cursor:pointer}
+    .avatar{width:58px;height:58px;min-width:58px;border-radius:50%;background:linear-gradient(180deg,#66c8ff,#2d8cff);display:flex;align-items:center;justify-content:center;overflow:hidden;color:#fff;font-size:24px;font-weight:bold}
+    .avatar img{width:100%;height:100%;object-fit:cover;display:block}.avatar.dark{background:linear-gradient(180deg,#444,#222)}
+    .chat-body{flex:1;min-width:0}.chat-topline{display:flex;justify-content:space-between;gap:10px;margin-bottom:5px}
+    .chat-name{font-size:19px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .chat-date{font-size:13px;color:var(--muted);white-space:nowrap}.chat-preview{color:var(--muted);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .bottom-nav{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;width:min(430px,calc(100% - 24px));background:var(--panel);border:1px solid var(--border);border-radius:30px;display:flex;justify-content:space-around;padding:10px 8px;z-index:30}
+    .nav-btn{background:transparent;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;min-width:70px;padding:0}.nav-btn.active{color:#60a5fa}
+    .fab{position:fixed;right:18px;bottom:92px;width:68px;height:68px;border-radius:50%;background:var(--panel2);color:var(--text);font-size:28px;box-shadow:0 10px 30px rgba(0,0,0,.25);z-index:30}
+    .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:100;padding:16px}
+    .modal-bg.show{display:flex}.modal{width:100%;max-width:430px;background:var(--panel);border:1px solid var(--border);border-radius:22px;padding:18px;max-height:90vh;overflow:auto}
+    .modal h2{margin-bottom:14px}.sheet-actions{display:flex;flex-direction:column;gap:10px}.sheet-actions button{background:var(--input);color:var(--text);border-radius:14px;padding:16px;text-align:left}
+    .chat-wrap{max-width:460px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;background:var(--bg)}
+    .chat-header{position:sticky;top:0;background:var(--panel2);border-bottom:1px solid var(--border);padding:12px;z-index:50}
+    .chat-header-row{display:flex;align-items:center;gap:10px}.back-btn{width:46px;min-width:46px;height:46px;border-radius:14px;background:var(--soft2);color:var(--text);font-size:22px}
+    .chat-title-main{font-size:18px;font-weight:bold;color:var(--text)}.chat-title-sub{color:var(--muted);font-size:13px;margin-top:2px}
+    .messages{flex:1;padding:12px;display:flex;flex-direction:column;gap:10px;overflow-y:auto;min-height:0}
+    .msg{max-width:84%;padding:10px 12px;border-radius:16px;background:var(--bubble);color:var(--text);word-break:break-word}
+    .msg.mine{align-self:flex-end;background:var(--blue);color:#fff;border-bottom-right-radius:6px}.msg.other{align-self:flex-start;border-bottom-left-radius:6px}
+    .msg-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}.msg-avatar{width:28px;height:28px;min-width:28px;border-radius:50%;overflow:hidden;background:#666;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:bold;cursor:pointer}
+    .msg-avatar img{width:100%;height:100%;object-fit:cover;display:block}.msg-name{font-size:12px;font-weight:bold;opacity:.9;cursor:pointer}
+    .msg-time{font-size:11px;opacity:.7;margin-top:6px;text-align:right}
+    .composer{position:sticky;bottom:0;background:var(--panel2);border-top:1px solid var(--border);padding:10px}
+    .composer-row{display:flex;gap:8px;align-items:flex-end}.composer-row textarea{margin:0;min-height:48px;max-height:140px}.composer-row button{width:110px;min-width:110px;height:48px;border-radius:14px;background:var(--blue);color:#fff}
+    .post-card{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:12px;color:var(--text)}
+    .post-author{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-bottom:8px;cursor:pointer}
+    .mini-avatar{width:26px;height:26px;border-radius:50%;overflow:hidden;background:#666;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:bold}
+    .mini-avatar img{width:100%;height:100%;object-fit:cover;display:block}.post-reactions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.reaction-btn{width:auto;padding:8px 12px;border-radius:999px;background:var(--input);color:var(--text);font-size:14px}
+    .profile-page{max-width:460px;margin:0 auto;min-height:100vh;background:var(--bg)}
+    .profile-hero{position:relative;padding:26px 20px 30px;text-align:center;background:linear-gradient(180deg,#7ea9bf 0%,#6489ac 100%);overflow:hidden}
+    .profile-hero::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(40,70,110,.28) 18%, transparent 20%);background-size:58px 58px;opacity:.8;pointer-events:none}
+    .profile-circle-btn{position:absolute;top:18px;width:56px;height:56px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(50,95,130,.55);color:#fff;font-size:34px;line-height:56px;padding:0;z-index:2;backdrop-filter:blur(4px)}
+    .left-btn{left:20px}.profile-edit-btn{position:absolute;right:20px;top:18px;height:56px;padding:0 22px;border-radius:28px;border:1px solid rgba(255,255,255,.25);background:rgba(50,95,130,.55);color:#fff;font-size:18px;z-index:2;backdrop-filter:blur(4px)}
+    .profile-avatar-big{position:relative;z-index:2;width:180px;height:180px;margin:52px auto 18px;border-radius:50%;background:linear-gradient(180deg,#d25f7b,#6a2233);display:flex;align-items:center;justify-content:center;font-size:72px;font-weight:bold;color:white;overflow:hidden}
+    .profile-avatar-big img{width:100%;height:100%;object-fit:cover;display:block}
+    .profile-name-row{position:relative;z-index:2;display:flex;justify-content:center;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}.profile-name-big{font-size:38px;line-height:1.05;color:white;font-weight:500;word-break:break-word}
+    .profile-check{width:34px;height:34px;border-radius:50%;background:#4f7cff;color:white;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:bold;margin-top:8px}
+    .profile-status{position:relative;z-index:2;color:rgba(255,255,255,.9);font-size:22px;margin-bottom:10px}.profile-music-bar{background:#3c547f;color:#fff;font-size:18px;padding:14px 18px}
+    .profile-card-big{background:var(--panel);margin:14px;border-radius:28px;padding:14px 0;border:1px solid var(--border)}
+    .profile-info-row{padding:16px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px}.profile-divider{height:1px;background:var(--border);margin:0 18px}
+    .profile-label{color:var(--muted);font-size:18px;margin-bottom:6px;text-transform:lowercase}.profile-value{color:var(--text);font-size:24px;line-height:1.2;word-break:break-word}.profile-value.blue{color:#4c86ff}
+    .settings-item{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:10px}
+    .banner{margin:10px 14px;padding:12px 14px;border-radius:16px;background:#7f1d1d;color:#fff;font-weight:bold}
+    .user-badge{display:inline-flex;align-items:center;padding:3px 8px;border:2px solid #ff5b5b;color:#ff7d7d;border-radius:10px;font-size:11px;font-weight:bold;margin-left:6px;vertical-align:middle}
+    .channel-top-actions{padding:0 12px 10px;display:flex;gap:8px;flex-wrap:wrap}
+  </style>
+</head>
+<body>
+  <div id="authScreen" class="auth-screen">
+    <div class="wrap">
+      <div class="card" style="margin-top:24px">
+        <h1>Войдите в аккаунт</h1>
+        <p class="muted">Email + пароль, группы, каналы, профили, поиск пользователей.</p>
+      </div>
+      <div class="card">
+        <h2>Вход / регистрация</h2>
+        <input id="emailInput" type="email" placeholder="Введите email" />
+        <input id="passwordInput" type="password" placeholder="Введите пароль" />
+        <div class="row">
+          <button id="signUpBtn" class="btn-blue">Регистрация</button>
+          <button id="signInBtn" class="btn-green">Войти</button>
+        </div>
+      </div>
+      <div id="usernameCard" class="card hidden">
+        <h2>Создай юзернейм</h2>
+        <p class="muted">Обычный юзернейм: только a-z и 0-9, минимум 5 символов.</p>
+        <input id="usernameInput" placeholder="например captain5" />
+        <input id="displayNameInputFirst" placeholder="Ник, например Roman" />
+        <button id="saveUsernameBtn" class="btn-blue">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="appScreen" class="app-screen hidden">
+    <div class="app">
+      <div id="banBanner" class="banner hidden"></div>
+      <div class="top">
+        <div class="top-row">
+          <button class="chip-btn" id="profileBtn">Профиль</button>
+          <div class="title">Чаты</div>
+          <button id="createOpenBtn" class="icon-btn">✏️</button>
+        </div>
+        <input id="userSearchInput" class="search-input" placeholder="🔍 Искать пользователей по юзернейму" />
+        <div class="segment">
+          <button class="active">Все</button>
+          <button id="myUsernameBtn">...</button>
+          <button id="logoutBtn">⎋</button>
+        </div>
+        <div class="muted small" id="profileInfo" style="margin-top:10px;line-height:1.4"></div>
+      </div>
+      <div id="chatList" class="list"></div>
+    </div>
+    <div class="bottom-nav">
+      <button class="nav-btn active"><div>💬</div><div>Чаты</div></button>
+      <button class="nav-btn" id="navSettingsBtn"><div>⚙️</div><div>Настройки</div></button>
+    </div>
+    <button class="fab">🔍</button>
+  </div>
+
+  <div id="chatScreen" class="chat-screen hidden">
+    <div class="chat-wrap">
+      <div class="chat-header">
+        <div class="chat-header-row">
+          <button id="backFromChatBtn" class="back-btn">‹</button>
+          <div>
+            <div id="openedTitle" class="chat-title-main">Чат</div>
+            <div id="openedSub" class="chat-title-sub">...</div>
+          </div>
+        </div>
+      </div>
+      <div id="openedMessages" class="messages"></div>
+      <div id="composerBox" class="composer">
+        <div class="composer-row">
+          <textarea id="messageInput" placeholder="Сообщение..."></textarea>
+          <button id="sendMessageBtn">Отправить</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="profileScreen" class="chat-screen hidden">
+    <div class="profile-page">
+      <div class="profile-hero">
+        <button id="backFromProfileBtn" class="profile-circle-btn left-btn">‹</button>
+        <button id="editProfileBtn" class="profile-edit-btn">✏️ Изм.</button>
+        <div class="profile-avatar-big" id="profileAvatarBig">R</div>
+        <div class="profile-name-row">
+          <div class="profile-name-big" id="profileNameBig">Profile</div>
+          <div class="profile-check hidden" id="myVerifiedBadge">✓</div>
+        </div>
+        <div class="profile-status" id="profileStatusBig">⚠ в сети</div>
+      </div>
+      <div class="profile-music-bar">♪ Профиль</div>
+      <div class="profile-card-big">
+        <div class="profile-info-row"><div><div class="profile-label">ник</div><div class="profile-value" id="profileDisplayName">nickname</div></div></div>
+        <div class="profile-divider"></div>
+        <div class="profile-info-row"><div><div class="profile-label">имя пользователя</div><div class="profile-value blue" id="profileUsername">@username</div></div></div>
+        <div class="profile-divider"></div>
+        <div class="profile-info-row"><div><div class="profile-label">email</div><div class="profile-value blue" id="profileEmail">example@gmail.com</div></div></div>
+        <div class="profile-divider"></div>
+        <div class="profile-info-row"><div><div class="profile-label">номер</div><div class="profile-value blue" id="profilePhone">не указан</div></div></div>
+        <div class="profile-divider"></div>
+        <div class="profile-info-row"><div><div class="profile-label">галочка</div><div class="profile-value" id="profileVerified">нет</div></div></div>
+        <div class="profile-divider"></div>
+        <div class="profile-info-row"><div style="width:100%;"><div class="profile-label">о себе</div><div class="profile-value" id="profileBio">Тут будет информация</div></div></div>
+        <div class="profile-divider"></div>
+        <div class="profile-info-row" id="openAdminLoginBtn" style="cursor:pointer;"><div style="width:100%;"><div class="profile-label">сообщить о проблеме</div><div class="profile-value blue" style="font-size:20px;">введите код пароль чтобы попасть в панель</div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="publicProfileScreen" class="chat-screen hidden">
+    <div class="profile-page">
+      <div class="profile-hero">
+        <button id="backFromPublicProfileBtn" class="profile-circle-btn left-btn">‹</button>
+        <div class="profile-avatar-big" id="publicProfileAvatar">U</div>
+        <div class="profile-name-row">
+          <div class="profile-name-big" id="publicProfileName">User</div>
+          <div class="profile-check hidden" id="publicVerifiedBadge">✓</div>
+        </div>
+        <div class="profile-status" id="publicProfileStatus">профиль пользователя</div>
+      </div>
+      <div class="profile-music-bar">♪ Профиль пользователя</div>
+      <div class="profile-card-big">
+        <div class="profile-info-row"><div><div class="profile-label">ник</div><div class="profile-value" id="publicProfileDisplayName">nickname</div></div></div>
+        <div class="profile-divider"></div>
+        <div class="profile-info-row"><div><div class="profile-label">имя пользователя</div><div class="profile-value blue" id="publicProfileUsername">@username</div></div></div>
+        <div class="profile-divider"></div>
+        <div class="profile-info-row"><div><div class="profile-label">номер</div><div class="profile-value blue" id="publicProfilePhone">не указан</div></div></div>
+        <div class="profile-divider"></div>
+        <div class="profile-info-row"><div><div class="profile-label">галочка</div><div class="profile-value" id="publicProfileVerified">нет</div></div></div>
+        <div class="profile-divider"></div>
+        <div class="profile-info-row"><div style="width:100%;"><div class="profile-label">о себе</div><div class="profile-value" id="publicProfileBio">bio</div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="settingsScreen" class="chat-screen hidden">
+    <div class="chat-wrap">
+      <div class="chat-header">
+        <div class="chat-header-row">
+          <button id="backFromSettingsBtn" class="back-btn">‹</button>
+          <div><div class="chat-title-main">Настройки</div><div class="chat-title-sub">Тема</div></div>
+        </div>
+      </div>
+      <div class="messages">
+        <div class="settings-item"><div style="font-weight:bold;margin-bottom:6px">Тема</div><div class="muted">Можно переключать светлую и тёмную тему</div></div>
+        <button id="themeDarkBtn" class="btn-gray">Тёмная тема</button>
+        <button id="themeLightBtn" class="btn-blue">Светлая тема</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="createTypeModal" class="modal-bg"><div class="modal"><h2>Создать</h2><div class="sheet-actions"><button id="openGroupModalBtn">👥 Создать группу</button><button id="openChannelModalBtn">📢 Создать канал</button></div><div class="row" style="margin-top:12px"><button id="closeCreateTypeModalBtn" class="btn-gray">Закрыть</button></div></div></div>
+  <div id="groupModal" class="modal-bg"><div class="modal"><h2>Создать группу</h2><input id="groupNameInput" placeholder="Введите название" /><input id="groupUsernameInput" placeholder="Введите юзернейм" /><textarea id="groupAboutInput" placeholder="Описание группы"></textarea><div class="muted small" style="margin-bottom:8px">Аватар группы</div><input id="groupAvatarInput" type="file" accept="image/*" /><div id="groupAvatarPreview" class="avatar" style="margin:8px auto 12px;width:90px;height:90px"></div><div class="row"><button id="closeGroupModalBtn" class="btn-gray">Отмена</button><button id="saveGroupBtn" class="btn-green">Создать</button></div></div></div>
+  <div id="channelModal" class="modal-bg"><div class="modal"><h2>Создать канал</h2><input id="channelNameInput" placeholder="Введите название" /><input id="channelUsernameInput" placeholder="Введите юзернейм" /><textarea id="channelAboutInput" placeholder="Описание канала"></textarea><div class="muted small" style="margin-bottom:8px">Аватар канала</div><input id="channelAvatarInput" type="file" accept="image/*" /><div id="channelAvatarPreview" class="avatar" style="margin:8px auto 12px;width:90px;height:90px"></div><div class="row"><button id="closeChannelModalBtn" class="btn-gray">Отмена</button><button id="saveChannelBtn" class="btn-blue">Создать</button></div></div></div>
+  <div id="editProfileModal" class="modal-bg"><div class="modal"><h2>Изменить профиль</h2><input id="editDisplayNameInput" placeholder="Ник" /><input id="editUsernameInput" placeholder="Юзернейм" /><textarea id="editBioInput" placeholder="О себе"></textarea><div class="muted small" style="margin-bottom:8px">Аватарка</div><input id="editAvatarInput" type="file" accept="image/*" /><div id="avatarPreviewBox" class="avatar" style="margin:8px auto 12px;width:90px;height:90px"></div><div class="row"><button id="closeEditProfileModalBtn" class="btn-gray">Отмена</button><button id="saveProfileChangesBtn" class="btn-green">Сохранить</button></div></div></div>
+  <div id="adminLoginModal" class="modal-bg"><div class="modal"><h2>Сообщить о проблеме</h2><input id="adminPasswordInput" type="password" placeholder="Введите код пароль" /><div class="row"><button id="closeAdminLoginModalBtn" class="btn-gray">Отмена</button><button id="enterAdminPanelBtn" class="btn-blue">Войти</button></div></div></div>
+  <div id="adminPanelModal" class="modal-bg"><div class="modal">
+    <h2>Админ панель</h2>
+    <div class="muted small" style="margin-bottom:10px">Мои настройки</div>
+    <button id="giveMeCheckBtn" class="btn-blue" style="margin-bottom:10px">Выдать себе галочку</button>
+    <input id="adminCustomUsernameInput" placeholder="Любой юзернейм без ограничений" />
+    <button id="setCustomUsernameBtn" class="btn-green" style="margin-bottom:10px">Поставить себе крутой юзернейм</button>
+    <select id="adminPhoneSelect"><option value="">Выбери номер</option><option value="+888 888 88">+888 888 88</option><option value="+67 67 67">+67 67 67</option><option value="+777 777 777">+777 777 777</option></select>
+    <button id="setPhoneBtn" class="btn-green" style="margin-bottom:14px">Поставить номер</button>
+    <div class="muted small" style="margin-bottom:10px">Управление пользователем</div>
+    <input id="adminTargetUsernameInput" placeholder="Юзернейм пользователя" />
+    <textarea id="adminBanReasonInput" placeholder="Причина бана"></textarea>
+    <select id="adminBanDurationSelect">
+      <option value="">Выбери срок бана</option>
+      <option value="1d">1 день</option>
+      <option value="7d">1 неделя</option>
+      <option value="365d">1 год</option>
+      <option value="custom">Свой срок</option>
+    </select>
+    <div class="row">
+      <input id="adminCustomBanValueInput" placeholder="Число" />
+      <select id="adminCustomBanUnitSelect"><option value="days">дней</option><option value="weeks">недель</option><option value="months">месяцев</option><option value="years">лет</option></select>
+    </div>
+    <select id="adminLabelSelect"><option value="">Выбери метку</option><option value="Scam">Scam</option><option value="Fake">Fake</option><option value="Moder">Moder</option></select><div class="row" style="margin-bottom:10px"><button id="banUserBtn" class="btn-red">Бан пользователя</button><button id="verifyUserBtn" class="btn-blue">Выдать галочку</button></div><button id="setLabelBtn" class="btn-red" style="margin-bottom:10px">Поставить метку</button>
+    
+    <div class="muted small" style="margin:14px 0 10px">Каналы и группы</div>
+    <input id="adminTargetEntityUsernameInput" placeholder="Юзернейм канала или группы" />
+    <select id="adminEntityLabelSelect">
+      <option value="">Выбери метку</option>
+      <option value="Scam">Scam</option>
+      <option value="Fake">Fake</option>
+      <option value="Moder">Moder</option>
+    </select>
+    <div class="row" style="margin-bottom:10px">
+      <button id="setEntityLabelBtn" class="btn-red">Метка каналу/группе</button>
+      <button id="verifyEntityBtn" class="btn-blue">Галочка каналу/группе</button>
+    </div>
+
+    <div class="muted small" style="margin:14px 0 10px">Дополнительные юзернеймы</div>
+    <input id="adminExtraUsernameInput" placeholder="Добавить себе доп. юзер" />
+    <button id="addExtraUsernameBtn" class="btn-green" style="margin-bottom:10px">Добавить доп юз</button>
+
+    <div class="row"><button id="closeAdminPanelModalBtn" class="btn-gray">Закрыть</button></div>
+  </div></div>
+
+  <div id="banModal" class="modal-bg">
+    <div class="modal">
+      <h2>Ваш аккаунт забанен</h2>
+      <div id="banModalReason" class="muted" style="margin-bottom:12px;line-height:1.5">Причина не указана</div>
+      <div id="banModalUntil" class="muted" style="margin-bottom:12px;line-height:1.5"></div>
+      <button id="banModalOkBtn" class="btn-red">Понятно</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js";
+    import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-auth.js";
+    import {
+      getFirestore, doc, getDoc, setDoc, addDoc, collection, query, orderBy, onSnapshot,
+      serverTimestamp, getDocs, updateDoc, deleteDoc
+    } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyB-4j3IMaQCCFGDcdbOaJkD0lU-zrOQmUw",
+      authDomain: "messenger-app-3b52c.firebaseapp.com",
+      projectId: "messenger-app-3b52c",
+      storageBucket: "messenger-app-3b52c.firebasestorage.app",
+      messagingSenderId: "872470748783",
+      appId: "1:872470748783:web:039c86e2f54f06e0b9f79a"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const ADMIN_PASSWORD = "2014BogdanRomanov";
+
+    const $ = (id) => document.getElementById(id);
+    const authScreen = $("authScreen"), appScreen = $("appScreen"), chatScreen = $("chatScreen"), profileScreen = $("profileScreen"), publicProfileScreen = $("publicProfileScreen"), settingsScreen = $("settingsScreen"), usernameCard = $("usernameCard");
+    const emailInput = $("emailInput"), passwordInput = $("passwordInput"), signUpBtn = $("signUpBtn"), signInBtn = $("signInBtn"), logoutBtn = $("logoutBtn");
+    const usernameInput = $("usernameInput"), displayNameInputFirst = $("displayNameInputFirst"), saveUsernameBtn = $("saveUsernameBtn");
+    const myUsernameBtn = $("myUsernameBtn"), profileInfo = $("profileInfo"), chatList = $("chatList"), profileBtn = $("profileBtn"), navSettingsBtn = $("navSettingsBtn"), userSearchInput = $("userSearchInput");
+    const createOpenBtn = $("createOpenBtn"), createTypeModal = $("createTypeModal"), closeCreateTypeModalBtn = $("closeCreateTypeModalBtn"), openGroupModalBtn = $("openGroupModalBtn"), openChannelModalBtn = $("openChannelModalBtn");
+    const groupModal = $("groupModal"), closeGroupModalBtn = $("closeGroupModalBtn"), saveGroupBtn = $("saveGroupBtn"), groupNameInput = $("groupNameInput"), groupUsernameInput = $("groupUsernameInput"), groupAboutInput = $("groupAboutInput");
+    const channelModal = $("channelModal"), closeChannelModalBtn = $("closeChannelModalBtn"), saveChannelBtn = $("saveChannelBtn"), channelNameInput = $("channelNameInput"), channelUsernameInput = $("channelUsernameInput"), channelAboutInput = $("channelAboutInput");
+    const backFromChatBtn = $("backFromChatBtn"), openedTitle = $("openedTitle"), openedSub = $("openedSub"), openedMessages = $("openedMessages"), messageInput = $("messageInput"), sendMessageBtn = $("sendMessageBtn"), composerBox = $("composerBox");
+    const backFromProfileBtn = $("backFromProfileBtn"), profileEmail = $("profileEmail"), profileUsername = $("profileUsername"), profileDisplayName = $("profileDisplayName"), profilePhone = $("profilePhone"), profileVerified = $("profileVerified"), profileAvatarBig = $("profileAvatarBig"), profileNameBig = $("profileNameBig"), profileStatusBig = $("profileStatusBig"), profileBio = $("profileBio"), editProfileBtn = $("editProfileBtn"), myVerifiedBadge = $("myVerifiedBadge");
+    const backFromPublicProfileBtn = $("backFromPublicProfileBtn"), publicProfileAvatar = $("publicProfileAvatar"), publicProfileName = $("publicProfileName"), publicProfileDisplayName = $("publicProfileDisplayName"), publicProfileUsername = $("publicProfileUsername"), publicProfilePhone = $("publicProfilePhone"), publicProfileVerified = $("publicProfileVerified"), publicProfileBio = $("publicProfileBio"), publicProfileStatus = $("publicProfileStatus"), publicVerifiedBadge = $("publicVerifiedBadge");
+    const backFromSettingsBtn = $("backFromSettingsBtn"), themeDarkBtn = $("themeDarkBtn"), themeLightBtn = $("themeLightBtn"), banBanner = $("banBanner");
+    const banModal = $("banModal"), banModalReason = $("banModalReason"), banModalUntil = $("banModalUntil"), banModalOkBtn = $("banModalOkBtn");
+    const editProfileModal = $("editProfileModal"), closeEditProfileModalBtn = $("closeEditProfileModalBtn"), saveProfileChangesBtn = $("saveProfileChangesBtn"), editDisplayNameInput = $("editDisplayNameInput"), editUsernameInput = $("editUsernameInput"), editBioInput = $("editBioInput"), editAvatarInput = $("editAvatarInput"), avatarPreviewBox = $("avatarPreviewBox");
+    const openAdminLoginBtn = $("openAdminLoginBtn"), adminLoginModal = $("adminLoginModal"), adminPasswordInput = $("adminPasswordInput"), closeAdminLoginModalBtn = $("closeAdminLoginModalBtn"), enterAdminPanelBtn = $("enterAdminPanelBtn");
+    const adminPanelModal = $("adminPanelModal"), closeAdminPanelModalBtn = $("closeAdminPanelModalBtn"), giveMeCheckBtn = $("giveMeCheckBtn"), adminCustomUsernameInput = $("adminCustomUsernameInput"), setCustomUsernameBtn = $("setCustomUsernameBtn"), adminPhoneSelect = $("adminPhoneSelect"), setPhoneBtn = $("setPhoneBtn"), adminTargetUsernameInput = $("adminTargetUsernameInput"), adminBanReasonInput = $("adminBanReasonInput"), adminBanDurationSelect = $("adminBanDurationSelect"), adminCustomBanValueInput = $("adminCustomBanValueInput"), adminCustomBanUnitSelect = $("adminCustomBanUnitSelect"), banUserBtn = $("banUserBtn"), verifyUserBtn = $("verifyUserBtn"), adminLabelSelect = $("adminLabelSelect"), setLabelBtn = $("setLabelBtn"), adminTargetEntityUsernameInput = $("adminTargetEntityUsernameInput"), adminEntityLabelSelect = $("adminEntityLabelSelect"), setEntityLabelBtn = $("setEntityLabelBtn"), verifyEntityBtn = $("verifyEntityBtn"), adminExtraUsernameInput = $("adminExtraUsernameInput"), addExtraUsernameBtn = $("addExtraUsernameBtn");
+    const groupAvatarInput = $("groupAvatarInput"), groupAvatarPreview = $("groupAvatarPreview"), channelAvatarInput = $("channelAvatarInput"), channelAvatarPreview = $("channelAvatarPreview");
+
+    let me = null, myProfile = null, unsubscribeOpened = null, currentOpened = null, avatarDataForSave = null, lastScreenBeforePublic = "app", unsubscribeMyDoc = null, groupAvatarDataForSave = '', channelAvatarDataForSave = '';
+
+    function applyTheme(theme){ if(theme==="light") document.body.classList.add("light"); else document.body.classList.remove("light"); localStorage.setItem("app_theme", theme); }
+    applyTheme(localStorage.getItem("app_theme") || "dark"); themeDarkBtn.onclick=()=>applyTheme("dark"); themeLightBtn.onclick=()=>applyTheme("light");
+    function validUsername(v){ return /^[a-z0-9]{5,}$/.test(v); }
+    function escapeHtml(str=""){ return str.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#039;"); }
+    function getInitial(name="?"){ return (name||"?").trim().charAt(0).toUpperCase() || "?"; }
+    function formatTime(ts){ if(!ts) return ""; const d = ts.toDate ? ts.toDate() : new Date(ts); return d.toLocaleTimeString("ru-RU", {hour:"2-digit", minute:"2-digit"}); }
+    function openModal(m){ m.classList.add("show"); } function closeModal(m){ m.classList.remove("show"); }
+    function setAvatar(el, avatar, fallbackText="U"){ if(!el) return; if(avatar) el.innerHTML='<img src="'+avatar+'" alt="avatar">'; else el.textContent=getInitial(fallbackText); }
+
+    function labelBadgeHtml(label){ return label ? `<span class="user-badge">${escapeHtml(String(label).toUpperCase())}</span>` : ''; }
+    async function getUserDataSafe(uid){
+      try{
+        const snap = await getDoc(doc(db,'users',uid));
+        if(!snap.exists()) return null;
+        return snap.data();
+      }catch(e){ return null; }
+    }
+    function displayNameWithBadge(userData){
+      const base = escapeHtml(userData?.displayName || userData?.username || 'Пользователь');
+      return base + labelBadgeHtml(userData?.label || '');
+    }
+    async function getUserLabel(uid){
+      if(!uid) return '';
+      try{
+        const snap = await getDoc(doc(db,'users',uid));
+        return snap.exists() ? (snap.data().label || '') : '';
+      }catch(e){ return ''; }
+    }
+    function privateChatId(a,b){ return a < b ? a+'_'+b : b+'_'+a; }
+
+    async function resizeImageToDataUrl(file, maxSize = 256, quality = 0.78){
+      return new Promise((resolve, reject)=>{
+        const reader = new FileReader();
+        reader.onload = ()=>{
+          const img = new Image();
+          img.onload = ()=>{
+            let w=img.width,h=img.height;
+            if(w>h){ if(w>maxSize){ h=h*(maxSize/w); w=maxSize; } } else { if(h>maxSize){ w=w*(maxSize/h); h=maxSize; } }
+            const canvas=document.createElement('canvas'); canvas.width=Math.round(w); canvas.height=Math.round(h);
+            canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+            resolve(canvas.toDataURL('image/jpeg',quality));
+          };
+          img.onerror=reject; img.src=reader.result;
+        };
+        reader.onerror=reject; reader.readAsDataURL(file);
+      });
+    }
+
+    async function ensureUserDoc(user){
+      const ref = doc(db, 'users', user.uid); const snap = await getDoc(ref);
+      if(!snap.exists()){
+        await setDoc(ref, { uid:user.uid, email:user.email||'', username:'', displayName:'', bio:'Это мой профиль', avatar:'', verified:false, phone:'', isBanned:false, banReason:'', bannedUntil:null, createdAt:serverTimestamp() }, {merge:true});
+      }
+    }
+
+    async function ensureFavorites(){
+      const ref = doc(db, 'favorites', me.uid); const snap = await getDoc(ref);
+      if(!snap.exists()) await setDoc(ref, { uid:me.uid, title:'Избранное', username:myProfile?.username||'', createdAt:serverTimestamp(), lastText:'Сохранённые сообщения', lastDate:'сейчас' }, {merge:true});
+    }
+
+    async function loadMyProfile(){ const snap = await getDoc(doc(db, 'users', me.uid)); myProfile = snap.exists() ? snap.data() : null; }
+
+    async function claimUsernameForUser(uid, newUsername, oldUsername=''){
+      if(!validUsername(newUsername)) throw new Error('Юзернейм: только a-z, 0-9, минимум 5 символов');
+      const newRef = doc(db, 'usernames', newUsername); const newSnap = await getDoc(newRef);
+      if(newSnap.exists() && newSnap.data().uid !== uid) throw new Error('Этот юзернейм уже занят');
+      await setDoc(newRef, { uid, username:newUsername, createdAt:serverTimestamp() }, {merge:true});
+      if(oldUsername && oldUsername !== newUsername) await deleteDoc(doc(db, 'usernames', oldUsername)).catch(()=>{});
+    }
+
+    async function finishFirstProfile(){
+      const username = usernameInput.value.trim().toLowerCase(); const displayName = displayNameInputFirst.value.trim();
+      if(!validUsername(username)) return alert('Юзернейм: только a-z, 0-9, минимум 5 символов');
+      if(!displayName) return alert('Введи ник');
+      try {
+        await claimUsernameForUser(me.uid, username, '');
+        await setDoc(doc(db,'users',me.uid), { username, displayName }, {merge:true});
+        await loadMyProfile(); await ensureFavorites(); showApp();
+      } catch(e){ alert(e.message); }
+    }
+
+    function fillMyProfileUI(){
+      profileEmail.textContent = me.email || '';
+      profileUsername.innerHTML = '@' + escapeHtml(myProfile?.username || '');
+      if(Array.isArray(myProfile?.extraUsernames) && myProfile.extraUsernames.length){
+        profileUsername.innerHTML += '<br>А также: @' + myProfile.extraUsernames.map(x=>escapeHtml(String(x))).join(', @');
+      }
+      profileDisplayName.textContent = myProfile?.displayName || 'Без ника';
+      profileNameBig.innerHTML = escapeHtml(myProfile?.displayName || 'Профиль') + labelBadgeHtml(myProfile?.label || '');
+      profileStatusBig.textContent = myProfile?.verified ? '✓ подтверждённый аккаунт' : '⚠ в сети';
+      profileBio.textContent = myProfile?.bio || 'Нет описания';
+      profilePhone.textContent = myProfile?.phone || 'не указан';
+      profileVerified.textContent = myProfile?.verified ? 'есть' : 'нет';
+      myVerifiedBadge.classList.toggle('hidden', !myProfile?.verified);
+      setAvatar(profileAvatarBig, myProfile?.avatar, myProfile?.displayName || myProfile?.username || 'U');
+    }
+
+    function fillPublicProfileUI(userData){
+      publicProfileName.innerHTML = escapeHtml(userData.displayName || 'Пользователь') + labelBadgeHtml(userData.label || '');
+      publicProfileDisplayName.textContent = userData.displayName || 'Без ника';
+      publicProfileUsername.textContent = '@' + (userData.username || '');
+      publicProfilePhone.textContent = userData.phone || 'не указан';
+      publicProfileVerified.textContent = userData.verified ? 'есть' : 'нет';
+      publicProfileBio.textContent = userData.bio || 'Нет описания';
+      publicProfileStatus.textContent = userData.verified ? '✓ подтверждённый аккаунт' : 'профиль пользователя';
+      publicVerifiedBadge.classList.toggle('hidden', !userData.verified);
+      setAvatar(publicProfileAvatar, userData.avatar, userData.displayName || userData.username || 'U');
+    }
+
+    function hideAllScreens(){ [authScreen,appScreen,chatScreen,profileScreen,publicProfileScreen,settingsScreen].forEach(x=>x.classList.add('hidden')); }
+    function showAuth(){ hideAllScreens(); authScreen.classList.remove('hidden'); usernameCard.classList.add('hidden'); }
+    function showUsernameStep(){ hideAllScreens(); authScreen.classList.remove('hidden'); usernameCard.classList.remove('hidden'); }
+    function showApp(){ hideAllScreens(); appScreen.classList.remove('hidden'); myUsernameBtn.textContent = myProfile?.username ? '@'+myProfile.username : '...'; profileInfo.innerHTML = `email: ${escapeHtml(me.email||'')}<br>username: ${escapeHtml(myProfile?.username||'')}<br>ник: ${escapeHtml(myProfile?.displayName||'')}`; fillMyProfileUI(); subscribeLists(); }
+    function showChatScreen(){ hideAllScreens(); chatScreen.classList.remove('hidden'); }
+    function showMyProfileScreen(){ fillMyProfileUI(); hideAllScreens(); profileScreen.classList.remove('hidden'); }
+    function showPublicProfileScreen(){ hideAllScreens(); publicProfileScreen.classList.remove('hidden'); }
+    function showSettingsScreen(){ hideAllScreens(); settingsScreen.classList.remove('hidden'); }
+
+    async function openUserProfile(uid){
+      const snap = await getDoc(doc(db,'users',uid));
+      if(!snap.exists()) return alert('Профиль не найден');
+      const data = snap.data();
+      if(data.isBanned){
+        publicProfileName.textContent = 'Удаленный аккаунт';
+        publicProfileDisplayName.textContent = 'Удаленный аккаунт';
+        publicProfileUsername.textContent = '@deleted';
+        publicProfilePhone.textContent = 'не указан';
+        publicProfileVerified.textContent = 'нет';
+        publicProfileBio.textContent = 'Этот аккаунт удален';
+        publicProfileStatus.textContent = 'удаленный аккаунт';
+        publicVerifiedBadge.classList.add('hidden');
+        setAvatar(publicProfileAvatar, '', 'D');
+        showPublicProfileScreen();
+        return;
+      }
+      fillPublicProfileUI(data);
+      showPublicProfileScreen();
+    }
+
+    signUpBtn.onclick = async ()=>{ try{ const cred=await createUserWithEmailAndPassword(auth,emailInput.value.trim(),passwordInput.value); await ensureUserDoc(cred.user); } catch(e){ alert(e.message);} };
+    signInBtn.onclick = async ()=>{ try{ await signInWithEmailAndPassword(auth,emailInput.value.trim(),passwordInput.value); } catch(e){ alert(e.message);} };
+    logoutBtn.onclick = async ()=>{ await signOut(auth); };
+    saveUsernameBtn.onclick = finishFirstProfile;
+    profileBtn.onclick = ()=>showMyProfileScreen(); navSettingsBtn.onclick = ()=>showSettingsScreen(); backFromProfileBtn.onclick=()=>showApp(); backFromSettingsBtn.onclick=()=>showApp();
+    backFromPublicProfileBtn.onclick = ()=>{ if(lastScreenBeforePublic==='chat') showChatScreen(); else showApp(); };
+
+    editProfileBtn.onclick = ()=>{ editDisplayNameInput.value=myProfile?.displayName||''; editUsernameInput.value=myProfile?.username||''; editBioInput.value=myProfile?.bio||''; avatarDataForSave=myProfile?.avatar||''; setAvatar(avatarPreviewBox, avatarDataForSave, myProfile?.displayName||myProfile?.username||'U'); openModal(editProfileModal); };
+    closeEditProfileModalBtn.onclick = ()=>closeModal(editProfileModal);
+    editAvatarInput.onchange = async (e)=>{ const file=e.target.files?.[0]; if(!file) return; try{ avatarDataForSave=await resizeImageToDataUrl(file); setAvatar(avatarPreviewBox,avatarDataForSave,'U'); } catch{ alert('Не удалось обработать картинку'); } };
+
+    groupAvatarInput.onchange = async (e)=>{ const file=e.target.files?.[0]; if(!file) return; try{ groupAvatarDataForSave=await resizeImageToDataUrl(file); setAvatar(groupAvatarPreview,groupAvatarDataForSave,'G'); } catch{ alert('Не удалось обработать картинку'); } };
+    channelAvatarInput.onchange = async (e)=>{ const file=e.target.files?.[0]; if(!file) return; try{ channelAvatarDataForSave=await resizeImageToDataUrl(file); setAvatar(channelAvatarPreview,channelAvatarDataForSave,'C'); } catch{ alert('Не удалось обработать картинку'); } };
+
+    saveProfileChangesBtn.onclick = async ()=>{
+      const newDisplayName = editDisplayNameInput.value.trim();
+      const newUsername = editUsernameInput.value.trim().toLowerCase();
+      const newBio = editBioInput.value.trim();
+      if(!newDisplayName) return alert('Введи ник');
+      if(!validUsername(newUsername)) return alert('Юзернейм: только a-z, 0-9, минимум 5 символов');
+      try{
+        await claimUsernameForUser(me.uid,newUsername,myProfile?.username||'');
+        await updateDoc(doc(db,'users',me.uid), { displayName:newDisplayName, username:newUsername, bio:newBio, avatar:avatarDataForSave||'' });
+        Object.assign(myProfile,{displayName:newDisplayName,username:newUsername,bio:newBio,avatar:avatarDataForSave||''});
+        closeModal(editProfileModal); fillMyProfileUI(); showApp();
+      } catch(e){ alert(e.message || 'Ошибка сохранения'); }
+    };
+
+    createOpenBtn.onclick = ()=>openModal(createTypeModal); closeCreateTypeModalBtn.onclick=()=>closeModal(createTypeModal);
+    openGroupModalBtn.onclick=()=>{ closeModal(createTypeModal); openModal(groupModal); };
+    openChannelModalBtn.onclick=()=>{ closeModal(createTypeModal); openModal(channelModal); };
+    closeGroupModalBtn.onclick=()=>closeModal(groupModal); closeChannelModalBtn.onclick=()=>closeModal(channelModal);
+    backFromChatBtn.onclick = ()=>{ if(unsubscribeOpened) unsubscribeOpened(); currentOpened=null; showApp(); };
+
+    openAdminLoginBtn.onclick = ()=>openModal(adminLoginModal); closeAdminLoginModalBtn.onclick=()=>closeModal(adminLoginModal); closeAdminPanelModalBtn.onclick=()=>closeModal(adminPanelModal);
+    enterAdminPanelBtn.onclick = ()=>{ if(adminPasswordInput.value !== ADMIN_PASSWORD) return alert('Неверный пароль'); adminPasswordInput.value=''; closeModal(adminLoginModal); openModal(adminPanelModal); };
+    giveMeCheckBtn.onclick = async ()=>{ await updateDoc(doc(db,'users',me.uid), { verified:true }); alert('Галочка выдана'); };
+    setCustomUsernameBtn.onclick = async ()=>{ const customUsername = adminCustomUsernameInput.value.trim(); if(!customUsername) return alert('Введи юзернейм'); await updateDoc(doc(db,'users',me.uid), { username:customUsername }); myProfile.username = customUsername; fillMyProfileUI(); adminCustomUsernameInput.value=''; alert('Юзернейм обновлён'); };
+    setPhoneBtn.onclick = async ()=>{ const phone=adminPhoneSelect.value; if(!phone) return alert('Выбери номер'); await updateDoc(doc(db,'users',me.uid), { phone }); myProfile.phone=phone; fillMyProfileUI(); alert('Номер обновлён'); };
+
+    addExtraUsernameBtn.onclick = async ()=>{
+      const extraUsername = (adminExtraUsernameInput.value || '').trim().toLowerCase();
+      if(!extraUsername) return alert('Введи юзер');
+      let extras = Array.isArray(myProfile?.extraUsernames) ? [...myProfile.extraUsernames] : [];
+      if(extras.includes(extraUsername)) return alert('Этот доп юз уже добавлен');
+      extras.push(extraUsername);
+      await updateDoc(doc(db,'users',me.uid), { extraUsernames: extras });
+      myProfile.extraUsernames = extras;
+      adminExtraUsernameInput.value = '';
+      fillMyProfileUI();
+      alert('Доп юз добавлен');
+    };
+
+    async function findEntityByUsernameLoose(username){
+      if(!username) return null;
+      const lowered = username.toLowerCase();
+      const channelSnap = await getDoc(doc(db,'channels', lowered));
+      if(channelSnap.exists()) return {type:'channel', id:lowered, data:channelSnap.data()};
+      const groupSnap = await getDoc(doc(db,'groups', lowered));
+      if(groupSnap.exists()) return {type:'group', id:lowered, data:groupSnap.data()};
+      return null;
+    }
+
+    setEntityLabelBtn.onclick = async ()=>{
+      const username = (adminTargetEntityUsernameInput.value || '').trim().toLowerCase();
+      const label = (adminEntityLabelSelect.value || '').trim();
+      if(!username) return alert('Введи юзернейм канала или группы');
+      if(!label) return alert('Выбери метку');
+      const found = await findEntityByUsernameLoose(username);
+      if(!found) return alert('Канал или группа не найдены');
+      await updateDoc(doc(db, found.type === 'channel' ? 'channels' : 'groups', found.id), { label });
+      alert('Метка поставлена');
+    };
+
+    verifyEntityBtn.onclick = async ()=>{
+      const username = (adminTargetEntityUsernameInput.value || '').trim().toLowerCase();
+      if(!username) return alert('Введи юзернейм канала или группы');
+      const found = await findEntityByUsernameLoose(username);
+      if(!found) return alert('Канал или группа не найдены');
+      await updateDoc(doc(db, found.type === 'channel' ? 'channels' : 'groups', found.id), { verified:true });
+      alert('Галочка выдана');
+    };
+
+    function addDuration(baseDate, value, unit){ const d = new Date(baseDate); if(unit==='days') d.setDate(d.getDate()+value); if(unit==='weeks') d.setDate(d.getDate()+(value*7)); if(unit==='months') d.setMonth(d.getMonth()+value); if(unit==='years') d.setFullYear(d.getFullYear()+value); return d; }
+    function computeBanUntil(){
+      const now = new Date();
+      const picked = adminBanDurationSelect.value;
+      if(picked==='1d') return addDuration(now,1,'days');
+      if(picked==='7d') return addDuration(now,1,'weeks');
+      if(picked==='365d') return addDuration(now,1,'years');
+      if(picked==='custom'){
+        const val = parseInt(adminCustomBanValueInput.value,10);
+        const unit = adminCustomBanUnitSelect.value;
+        if(!val || val < 1) return null;
+        return addDuration(now,val,unit);
+      }
+      return null;
+    }
+
+    async function findUserByUsernameLoose(username){
+      if(!username) return null;
+      const snap = await getDocs(collection(db,'users'));
+      let found = null;
+      snap.forEach((d)=>{ const data=d.data(); if((data.username||'').toLowerCase()===username.toLowerCase()) found={id:d.id,data}; });
+      return found;
+    }
+
+    banUserBtn.onclick = async ()=>{
+      const target = adminTargetUsernameInput.value.trim();
+      const reason = adminBanReasonInput.value.trim();
+      if(!target) return alert('Введи юзернейм пользователя');
+      if(!reason) return alert('Напиши причину бана');
+      const bannedUntilDate = computeBanUntil();
+      if(!bannedUntilDate) return alert('Выбери срок бана');
+      const found = await findUserByUsernameLoose(target);
+      if(!found) return alert('Пользователь не найден');
+      await updateDoc(doc(db,'users',found.id), {
+        isBanned:true,
+        banReason:reason,
+        bannedUntil:bannedUntilDate.toISOString()
+      });
+      alert('Пользователь забанен');
+    };
+
+    verifyUserBtn.onclick = async ()=>{
+      const target = adminTargetUsernameInput.value.trim();
+      if(!target) return alert('Введи юзернейм пользователя');
+      const found = await findUserByUsernameLoose(target);
+      if(!found) return alert('Пользователь не найден');
+      await updateDoc(doc(db,'users',found.id), { verified:true });
+      alert('Галочка выдана');
+    };
+
+    setLabelBtn.onclick = async ()=>{
+      const target = adminTargetUsernameInput.value.trim();
+      const label = adminLabelSelect.value.trim();
+      if(!target) return alert('Введи юзернейм пользователя');
+      if(!label) return alert('Выбери метку');
+      const found = await findUserByUsernameLoose(target);
+      if(!found) return alert('Пользователь не найден');
+      await updateDoc(doc(db,'users',found.id), { label });
+      alert('Метка поставлена');
+    };
+
+    async function createGroup(){
+      const name=groupNameInput.value.trim(), username=groupUsernameInput.value.trim().toLowerCase(), about=groupAboutInput.value.trim();
+      if(!name) return alert('Введи название группы'); if(!validUsername(username)) return alert('Юзернейм: только a-z, 0-9, минимум 5 символов');
+      const ref=doc(db,'groups',username); const snap=await getDoc(ref); if(snap.exists()) return alert('Такой юзернейм группы уже занят');
+      await setDoc(ref,{ type:'group', id:username, name, username, about, avatar:groupAvatarDataForSave||'', ownerUid:me.uid, ownerUsername:myProfile.username||'', ownerDisplayName:myProfile.displayName||'', membersCount:1, createdAt:serverTimestamp(), lastText:'Группа создана', lastDate:'сейчас' });
+      await setDoc(doc(db,'groups',username,'members',me.uid),{ uid:me.uid, username:myProfile.username||'', displayName:myProfile.displayName||'', role:'owner', createdAt:serverTimestamp() });
+      await addDoc(collection(db,'groups',username,'messages'),{ text:'Группа создана', uid:me.uid, username:myProfile.username||'', displayName:myProfile.displayName||'', avatar:myProfile.avatar||'', createdAt:serverTimestamp(), system:true });
+      groupNameInput.value=''; groupUsernameInput.value=''; groupAboutInput.value=''; groupAvatarInput.value=''; groupAvatarDataForSave=''; setAvatar(groupAvatarPreview,'','G'); closeModal(groupModal); alert('Группа создана');
+    }
+
+    async function createChannel(){
+      const name=channelNameInput.value.trim(), username=channelUsernameInput.value.trim().toLowerCase(), about=channelAboutInput.value.trim();
+      if(!name) return alert('Введи название канала'); if(!validUsername(username)) return alert('Юзернейм: только a-z, 0-9, минимум 5 символов');
+      const ref=doc(db,'channels',username); const snap=await getDoc(ref); if(snap.exists()) return alert('Такой юзернейм канала уже занят');
+      await setDoc(ref,{ type:'channel', id:username, name, username, about, avatar:channelAvatarDataForSave||'', ownerUid:me.uid, ownerUsername:myProfile.username||'', ownerDisplayName:myProfile.displayName||'', subscribersCount:1, createdAt:serverTimestamp(), lastText:'Канал создан', lastDate:'сейчас' });
+      await setDoc(doc(db,'subscriptions', me.uid + "_" + username), { user: me.uid, channel: username, createdAt:serverTimestamp() }, {merge:true});
+      await addDoc(collection(db,'channels',username,'posts'),{ text:'Канал создан', authorUid:me.uid, authorUsername:myProfile.username||'', authorDisplayName:myProfile.displayName||'', authorAvatar:myProfile.avatar||'', createdAt:serverTimestamp() });
+      channelNameInput.value=''; channelUsernameInput.value=''; channelAboutInput.value=''; channelAvatarInput.value=''; channelAvatarDataForSave=''; setAvatar(channelAvatarPreview,'','C'); closeModal(channelModal); alert('Канал создан');
+    }
+    saveGroupBtn.onclick=createGroup; saveChannelBtn.onclick=createChannel;
+
+    function renderListItem({ title, titleHtml, preview, date, avatar, fallback, dark, onClick }){
+      const div=document.createElement('div'); div.className='chat-item'; div.onclick=onClick;
+      div.innerHTML=`<div class="avatar ${dark ? 'dark' : ''}"></div><div class="chat-body"><div class="chat-topline"><div class="chat-name">${titleHtml || escapeHtml(title)}</div><div class="chat-date">${escapeHtml(date||'')}</div></div><div class="chat-preview">${escapeHtml(preview||'')}</div></div>`;
+      setAvatar(div.querySelector('.avatar'), avatar, fallback||title); chatList.appendChild(div);
+    }
+
+    async function openFavorites(){
+      currentOpened={type:'favorites', id:me.uid}; openedTitle.textContent='Избранное'; openedSub.textContent='Сохранённые сообщения'; composerBox.classList.remove('hidden'); showChatScreen();
+      if(unsubscribeOpened) unsubscribeOpened();
+      const q=query(collection(db,'favorites',me.uid,'messages'), orderBy('createdAt','asc'));
+      unsubscribeOpened=onSnapshot(q,(snap)=>{ openedMessages.innerHTML=''; snap.forEach((d)=>{ const data=d.data(); const div=document.createElement('div'); div.className='msg mine'; div.innerHTML=`<div>${escapeHtml(data.text||'')}</div><div class="msg-time">${formatTime(data.createdAt)}</div>`; openedMessages.appendChild(div); }); openedMessages.scrollTop=openedMessages.scrollHeight; });
+    }
+
+    async function openGroup(groupId, groupData){
+      currentOpened={type:'group', id:groupId, data:groupData}; openedTitle.innerHTML=escapeHtml(groupData.name || 'Группа') + (groupData.verified ? ' ✓' : '') + labelBadgeHtml(groupData.label || ''); openedSub.textContent='@'+(groupData.username||''); composerBox.classList.remove('hidden'); showChatScreen();
+      if(unsubscribeOpened) unsubscribeOpened();
+      const q=query(collection(db,'groups',groupId,'messages'), orderBy('createdAt','asc'));
+      unsubscribeOpened=onSnapshot(q, async (snap)=>{
+        openedMessages.innerHTML='';
+        for(const d of snap.docs){
+          const data=d.data(); const div=document.createElement('div'); div.className='msg ' + (data.uid===me.uid ? 'mine' : 'other');
+          const head=document.createElement('div'); head.className='msg-head';
+          const avatar=document.createElement('div'); avatar.className='msg-avatar'; setAvatar(avatar,data.avatar||'',data.displayName||data.username||'U');
+          avatar.onclick=async(e)=>{ e.stopPropagation(); if(!data.uid || data.uid===me.uid) return; await openPrivateChat(data.uid); };
+          const name=document.createElement('div'); name.className='msg-name';
+          const label = await getUserLabel(data.uid);
+          name.innerHTML = escapeHtml(data.displayName || data.username || 'system') + labelBadgeHtml(label);
+          name.onclick=async(e)=>{ e.stopPropagation(); if(!data.uid || data.uid===me.uid) return; await openPrivateChat(data.uid); };
+          head.appendChild(avatar); head.appendChild(name);
+          const text=document.createElement('div'); text.textContent=data.text||'';
+          const time=document.createElement('div'); time.className='msg-time'; time.textContent=formatTime(data.createdAt);
+          div.appendChild(head); div.appendChild(text); div.appendChild(time); openedMessages.appendChild(div);
+        }
+        openedMessages.scrollTop=openedMessages.scrollHeight;
+      });
+    }
+
+    async function openChannel(channelId, channelData){
+      currentOpened={type:'channel', id:channelId, data:channelData}; openedTitle.innerHTML=escapeHtml(channelData.name || 'Канал') + (channelData.verified ? ' ✓' : '') + labelBadgeHtml(channelData.label || ''); openedSub.textContent='@'+(channelData.username||''); composerBox.classList.toggle('hidden', channelData.ownerUid !== me.uid); showChatScreen();
+      if(unsubscribeOpened) unsubscribeOpened();
+      openedMessages.innerHTML='';
+      const subRef = doc(db,'subscriptions', me.uid + "_" + channelId);
+      const subSnap = await getDoc(subRef);
+
+      if(channelData.ownerUid !== me.uid && !subSnap.exists()){
+        const actionBox=document.createElement('div'); actionBox.className='channel-top-actions';
+        const btn=document.createElement('button'); btn.className='btn-blue'; btn.textContent='Подписаться';
+        btn.onclick=async ()=>{
+          await setDoc(subRef, { user: me.uid, channel: channelId, createdAt:serverTimestamp() }, {merge:true});
+          await updateDoc(doc(db,'channels',channelId), { subscribersCount: (channelData.subscribersCount||0)+1 }).catch(()=>{});
+          openChannel(channelId, {...channelData, subscribersCount:(channelData.subscribersCount||0)+1});
+        };
+        actionBox.appendChild(btn);
+        openedMessages.appendChild(actionBox);
+        return;
+      }
+
+      const q=query(collection(db,'channels',channelId,'posts'), orderBy('createdAt','desc'));
+      unsubscribeOpened=onSnapshot(q, async (snap)=>{
+        openedMessages.innerHTML='';
+        for(const d of snap.docs){
+          const data=d.data(), postId=d.id; const card=document.createElement('div'); card.className='post-card';
+          const author=document.createElement('div'); author.className='post-author'; author.innerHTML=`<div class="mini-avatar"></div><div></div>`; setAvatar(author.querySelector('.mini-avatar'), data.authorAvatar||'', data.authorDisplayName||data.authorUsername||'U');
+          const label = await getUserLabel(data.authorUid);
+          author.children[1].innerHTML = escapeHtml(data.authorDisplayName||data.authorUsername||'') + labelBadgeHtml(label);
+          author.onclick=async()=>{ if(!data.authorUid || data.authorUid===me.uid) return; await openPrivateChat(data.authorUid); };
+          const text=document.createElement('div'); text.textContent=data.text||''; const reactions=document.createElement('div'); reactions.className='post-reactions';
+          card.appendChild(author); card.appendChild(text); card.appendChild(reactions); openedMessages.appendChild(card);
+          const reactionsSnap=await getDocs(collection(db,'channels',channelId,'posts',postId,'reactions')); const counts={}; let myReaction='';
+          reactionsSnap.forEach((r)=>{ const rx=r.data(); counts[rx.emoji]=(counts[rx.emoji]||0)+1; if(r.id===me.uid) myReaction=rx.emoji; });
+          ['👍','🔥','❤️','😂','👀'].forEach((emoji)=>{ const btn=document.createElement('button'); btn.className='reaction-btn'; btn.textContent=emoji+' '+(counts[emoji]||0)+(myReaction===emoji?' ✓':''); btn.onclick=async()=>{ const reactionRef=doc(db,'channels',channelId,'posts',postId,'reactions',me.uid); if(myReaction===emoji) await deleteDoc(reactionRef); else await setDoc(reactionRef,{uid:me.uid,username:myProfile.username,emoji,createdAt:serverTimestamp()}); }; reactions.appendChild(btn); });
+        }
+      });
+    }
+
+    async function openPrivateChat(targetUid){
+      const snap = await getDoc(doc(db,'users',targetUid));
+      if(!snap.exists()) return alert('Пользователь не найден');
+      const userData = snap.data();
+      if(userData.isBanned){
+        alert('Удаленный аккаунт');
+        return;
+      }
+      currentOpened={type:'private', id:targetUid, data:userData};
+      openedTitle.innerHTML = displayNameWithBadge(userData);
+      openedSub.textContent='@'+(userData.username||'');
+      composerBox.classList.remove('hidden');
+      showChatScreen();
+      if(unsubscribeOpened) unsubscribeOpened();
+
+      const chatId = privateChatId(me.uid, targetUid);
+
+      // убрать непрочитанное у меня
+      await setDoc(doc(db,'privateList',chatId), {
+        unreadFor: []
+      }, {merge:true}).catch(()=>{});
+
+      const q=query(collection(db,'privateChats',chatId,'messages'), orderBy('createdAt','asc'));
+      unsubscribeOpened=onSnapshot(q, async (snap2)=>{
+        openedMessages.innerHTML='';
+        for(const d of snap2.docs){
+          const data=d.data(); const div=document.createElement('div'); div.className='msg ' + (data.uid===me.uid ? 'mine' : 'other');
+          if(data.uid!==me.uid){
+            const senderData = userData;
+            const head=document.createElement('div'); head.className='msg-head';
+            const avatar=document.createElement('div'); avatar.className='msg-avatar'; setAvatar(avatar,senderData.avatar||'',senderData.displayName||senderData.username||'U');
+            const name=document.createElement('div'); name.className='msg-name'; name.innerHTML = displayNameWithBadge(senderData);
+            head.appendChild(avatar); head.appendChild(name); div.appendChild(head);
+          }
+          const textEl=document.createElement('div'); textEl.textContent=data.text||''; const time=document.createElement('div'); time.className='msg-time'; time.textContent=formatTime(data.createdAt);
+          div.appendChild(textEl); div.appendChild(time); openedMessages.appendChild(div);
+        }
+        openedMessages.scrollTop=openedMessages.scrollHeight;
+      });
+    }
+
+    sendMessageBtn.onclick = async ()=>{
+      const text=messageInput.value.trim(); if(!text || !currentOpened) return;
+      if(currentOpened.type==='favorites'){
+        await addDoc(collection(db,'favorites',me.uid,'messages'), { text, uid:me.uid, createdAt:serverTimestamp() });
+        await setDoc(doc(db,'favorites',me.uid), { uid:me.uid, title:'Избранное', username:myProfile?.username||'', lastText:text, lastDate:'сейчас' }, {merge:true});
+      }
+      if(currentOpened.type==='group'){
+        await addDoc(collection(db,'groups',currentOpened.id,'messages'), { text, uid:me.uid, username:myProfile.username||'', displayName:myProfile.displayName||'', avatar:myProfile.avatar||'', createdAt:serverTimestamp() });
+        await updateDoc(doc(db,'groups',currentOpened.id), { lastText:text, lastDate:'сейчас' });
+      }
+      if(currentOpened.type==='channel'){
+        if(currentOpened.data.ownerUid !== me.uid) return alert('Только владелец может писать в канал');
+        await addDoc(collection(db,'channels',currentOpened.id,'posts'), { text, authorUid:me.uid, authorUsername:myProfile.username||'', authorDisplayName:myProfile.displayName||'', authorAvatar:myProfile.avatar||'', createdAt:serverTimestamp() });
+        await updateDoc(doc(db,'channels',currentOpened.id), { lastText:text, lastDate:'сейчас' });
+      }
+      if(currentOpened.type==='private'){
+        const chatId = privateChatId(me.uid, currentOpened.id);
+        await addDoc(collection(db,'privateChats',chatId,'messages'), { text, uid:me.uid, createdAt:serverTimestamp() });
+        await setDoc(doc(db,'privateList',chatId), {
+          users:[me.uid, currentOpened.id],
+          lastText:text,
+          updatedAt:serverTimestamp(),
+          lastSenderUid: me.uid,
+          unreadFor:[currentOpened.id]
+        }, {merge:true});
+      }
+      messageInput.value='';
+    };
+
+    async function renderSearchResults(term){
+      if(!term) return subscribeLists();
+      chatList.innerHTML='';
+      const lowered = term.toLowerCase();
+      let foundAny = false;
+
+      const snap = await getDocs(collection(db,'users'));
+      const list=[];
+      snap.forEach((d)=>{ const data=d.data(); if(d.id===me.uid) return; const u=(data.username||'').toLowerCase(); if(u.includes(lowered)) list.push({id:d.id,data}); });
+      list.forEach(({id,data})=>{
+        foundAny = true;
+        const display = data.displayName || ('@'+(data.username||''));
+        renderListItem({ title:display, titleHtml: (data.isBanned ? 'Удаленный аккаунт' : displayNameWithBadge(data)), preview:(data.isBanned ? 'Аккаунт удален' : ('@'+(data.username||'') + ' · ' + (data.bio||''))), date:'', avatar:data.isBanned ? '' : (data.avatar||''), fallback:data.displayName||data.username||'U', dark:false, onClick: async ()=>{ if(data.isBanned) { alert('Удаленный аккаунт'); return; } await openPrivateChat(id); } });
+      });
+
+      const channelsSnap = await getDocs(collection(db,'channels'));
+      channelsSnap.forEach((d)=>{
+        const data = d.data();
+        const u = (data.username||'').toLowerCase();
+        if(u.includes(lowered)){
+          foundAny = true;
+          renderListItem({ title:data.name, preview:'Канал @'+(data.username||'') + ' · ' + (data.about||''), date:'', avatar:data.avatar||'', fallback:data.name||'C', dark:false, onClick:()=>openChannel(d.id,data) });
+        }
+      });
+
+      if(!foundAny){ chatList.innerHTML='<div class="card"><div class="muted">Пользователи и каналы не найдены</div></div>'; }
+    }
+
+    userSearchInput.oninput = ()=>{ const term=userSearchInput.value.trim(); renderSearchResults(term); };
+
+    function subscribeLists(){
+      chatList.innerHTML='';
+      renderListItem({ title:'Избранное', preview:'Сохранённые сообщения', date:'сб', avatar:'', fallback:'🔖', dark:false, onClick:openFavorites });
+
+      const privateQ=query(collection(db,'privateList'), orderBy('updatedAt','desc'));
+      onSnapshot(privateQ, async (snap)=>{
+        document.querySelectorAll('.dynamic-private').forEach(el=>el.remove());
+        for(const d of snap.docs){
+          const data = d.data();
+          if(!Array.isArray(data.users) || !data.users.includes(me.uid)) continue;
+          const otherId = data.users.find(u=>u!==me.uid);
+          if(!otherId) continue;
+          const userData = await getUserDataSafe(otherId);
+          if(!userData) continue;
+          const marker=document.createElement('div'); marker.className='dynamic-private'; chatList.appendChild(marker);
+          const titleHtml = userData.isBanned ? 'Удаленный аккаунт' : displayNameWithBadge(userData);
+          const preview = userData.isBanned ? 'Аккаунт удален' : (Array.isArray(data.unreadFor) && data.unreadFor.includes(me.uid) && data.lastSenderUid!==me.uid ? 'Вам написали сообщение' : (data.lastText || 'Чат'));
+          renderListItem({
+            title:userData.displayName || userData.username || 'Чат',
+            titleHtml,
+            preview,
+            date:'',
+            avatar:userData.isBanned ? '' : (userData.avatar||''),
+            fallback:userData.displayName||userData.username||'U',
+            dark:false,
+            onClick:()=>openPrivateChat(otherId)
+          });
+          marker.remove();
+        }
+      });
+
+      const channelsQ=query(collection(db,'channels'), orderBy('createdAt','desc'));
+      onSnapshot(channelsQ, async (snap)=>{
+        document.querySelectorAll('.dynamic-channel').forEach(el=>el.remove());
+        for(const d of snap.docs){
+          const data=d.data();
+          const subSnap = await getDoc(doc(db,'subscriptions', me.uid + "_" + d.id));
+          if(data.ownerUid !== me.uid && !subSnap.exists()) continue;
+          const marker=document.createElement('div'); marker.className='dynamic-channel'; chatList.appendChild(marker);
+          const channelTitleHtml = escapeHtml(data.name || 'Канал') + (data.verified ? ' ✓' : '') + labelBadgeHtml(data.label || '');
+          renderListItem({ title:data.name, titleHtml:channelTitleHtml, preview:'@'+(data.username||'')+' · '+(data.lastText||'Канал'), date:data.lastDate||'now', avatar:data.avatar||'', fallback:data.name, dark:false, onClick:()=>openChannel(d.id,data) }); marker.remove();
+        }
+      });
+
+      const groupsQ=query(collection(db,'groups'), orderBy('createdAt','desc'));
+      onSnapshot(groupsQ,(snap)=>{
+        document.querySelectorAll('.dynamic-group').forEach(el=>el.remove());
+        snap.forEach((d)=>{ const data=d.data(); if(data.ownerUid !== me.uid) return; const marker=document.createElement('div'); marker.className='dynamic-group'; chatList.appendChild(marker); const groupTitleHtml = escapeHtml(data.name || 'Группа') + (data.verified ? ' ✓' : '') + labelBadgeHtml(data.label || ''); renderListItem({ title:data.name, titleHtml:groupTitleHtml, preview:'@'+(data.username||'')+' · '+(data.lastText||'Группа'), date:data.lastDate||'now', avatar:data.avatar||'', fallback:data.name, dark:true, onClick:()=>openGroup(d.id,data) }); marker.remove(); });
+      });
+    }
+
+    let banHandled = false;
+
+    function parseDateValue(value){
+      if(!value) return null;
+      if(value instanceof Date) return value;
+      if(typeof value?.toDate === 'function') return value.toDate();
+      const d = new Date(value);
+      return isNaN(d.getTime()) ? null : d;
+    }
+
+    function formatBanUntil(value){
+      const d = parseDateValue(value);
+      if(!d) return '';
+      return d.toLocaleString('ru-RU');
+    }
+
+    async function forceBanExit(data){
+      if(banHandled) return;
+      banHandled = true;
+      const reasonText = data.banReason ? `Причина: ${data.banReason}` : 'Причина не указана';
+      const untilText = data.bannedUntil ? `Срок бана до: ${formatBanUntil(data.bannedUntil)}` : '';
+      banBanner.textContent = 'Ваш аккаунт забанен. ' + reasonText;
+      banBanner.classList.remove('hidden');
+      banModalReason.textContent = reasonText;
+      banModalUntil.textContent = untilText;
+      banModal.classList.add('show');
+      try { alert('Ваш аккаунт забанен\n' + reasonText + (untilText ? '\n' + untilText : '')); } catch(e) {}
+      setTimeout(async ()=>{
+        try { await signOut(auth); } catch(e) {}
+      }, 1200);
+    }
+
+    function setupLiveUserWatcher(){
+      if(unsubscribeMyDoc) unsubscribeMyDoc();
+      unsubscribeMyDoc = onSnapshot(doc(db,'users',me.uid), async (snap)=>{
+        if(!snap.exists()) return;
+        const data = snap.data();
+        myProfile = data;
+        fillMyProfileUI();
+
+        const bannedUntil = data.bannedUntil ? new Date(data.bannedUntil) : null;
+        const stillBanned = !!data.isBanned && (!bannedUntil || bannedUntil > new Date());
+
+        if(stillBanned){
+          const reasonText = data.banReason ? `Причина: ${data.banReason}` : 'Причина не указана';
+          banBanner.textContent = 'Ваш аккаунт забанен. ' + reasonText;
+          banBanner.classList.remove('hidden');
+          alert('Ваш аккаунт забанен\n' + reasonText);
+          await signOut(auth);
+          return;
+        } else {
+          banBanner.classList.add('hidden');
+        }
+      });
+    }
+
+    onAuthStateChanged(auth, async (user)=>{
+      if(!user){
+        me=null; myProfile=null; if(unsubscribeMyDoc) unsubscribeMyDoc(); showAuth(); return;
+      }
+      me=user;
+      await ensureUserDoc(user);
+      await loadMyProfile();
+      setupLiveUserWatcher();
+
+      const bannedUntil = myProfile?.bannedUntil ? new Date(myProfile.bannedUntil) : null;
+      const stillBanned = !!myProfile?.isBanned && (!bannedUntil || bannedUntil > new Date());
+      if(stillBanned){
+        const reasonText = myProfile?.banReason ? `Причина: ${myProfile.banReason}` : 'Причина не указана';
+        alert('Ваш аккаунт забанен\n' + reasonText);
+        await signOut(auth);
+        return;
+      }
+
+      if(!myProfile?.username){
+        showUsernameStep();
+      } else {
+        await ensureFavorites();
+        showApp();
+      }
+    });
+  </script>
+<script>
+
+<div id="marketModal" class="modal-bg">
+  <div class="modal">
+    <h2>Маркет юзернеймов</h2>
+    <div id="marketList"></div>
+    <button onclick="closeModal(marketModal)" class="btn-gray">Закрыть</button>
+  </div>
+</div>
+
+<script>
+
+
+
+<script type="module">
+let tonBalance = 0;
+let promoUsed = false;
+
+const marketModal = document.getElementById("marketModal");
+const marketList = document.getElementById("marketList");
+
+async function loadBalance(){
+  if(!window.me) return;
+  const snap = await getDoc(doc(db,'balances',me.uid));
+  if(snap.exists()) tonBalance = snap.data().balance || 0;
+}
+
+async function saveBalance(){
+  await setDoc(doc(db,'balances',me.uid),{balance:tonBalance});
+}
+
+async function applyPromo(){
+  const code = prompt("Промокод");
+  if(code==="ZOREX" && !promoUsed){
+    promoUsed = true;
+    tonBalance += 1000;
+    await saveBalance();
+    alert("+1000 TON");
+  } else {
+    alert("Ошибка");
+  }
+}
+
+async function sellMyUsername(){
+  if(!myProfile?.username) return alert("нет юза");
+  const price = parseFloat(prompt("Цена"));
+  if(!price) return;
+  await setDoc(doc(db,'market',myProfile.username),{
+    username:myProfile.username,
+    price:price
+  });
+  alert("Выставлено");
+}
+
+async function buyUsername(username,price){
+  if(tonBalance < price) return alert("мало TON");
+  tonBalance -= price;
+  await saveBalance();
+  await updateDoc(doc(db,'users',me.uid),{username:username});
+  myProfile.username = username;
+  await deleteDoc(doc(db,'market',username));
+  alert("Куплен @" + username);
+  location.reload();
+}
+
+function renderMarket(){
+  marketList.innerHTML = "";
+  getDocs(collection(db,'market')).then(snap=>{
+    snap.forEach(d=>{
+      const data = d.data();
+      const el = document.createElement("div");
+      el.className = "settings-item";
+      el.innerHTML = "@"+data.username+" - "+data.price+" TON";
+      const btn = document.createElement("button");
+      btn.textContent = "Купить";
+      btn.className = "btn-blue";
+      btn.onclick = ()=>buyUsername(data.username,data.price);
+      el.appendChild(btn);
+      marketList.appendChild(el);
+    });
+  });
+}
+
+setTimeout(()=>{
+  const box = document.querySelector('#settingsScreen .messages');
+
+  const marketBtn = document.createElement("button");
+  marketBtn.textContent = "🛒 Маркет юзов";
+  marketBtn.className = "btn-green";
+  marketBtn.onclick = ()=>{ openModal(marketModal); renderMarket(); };
+
+  const promoBtn = document.createElement("button");
+  promoBtn.textContent = "🎁 Промокод";
+  promoBtn.className = "btn-blue";
+  promoBtn.onclick = applyPromo;
+
+  const sellBtn = document.createElement("button");
+  sellBtn.textContent = "📤 Продать юз";
+  sellBtn.className = "btn-gray";
+  sellBtn.onclick = sellMyUsername;
+
+  const earnBtn = document.createElement("button");
+  earnBtn.textContent = "💰 +0.1 TON";
+  earnBtn.className = "btn-green";
+  earnBtn.onclick = async ()=>{
+    tonBalance += 0.1;
+    await saveBalance();
+    alert("Баланс: "+tonBalance.toFixed(1));
+  };
+
+  box.appendChild(marketBtn);
+  box.appendChild(promoBtn);
+  box.appendChild(sellBtn);
+  box.appendChild(earnBtn);
+
+},1000);
+
+setTimeout(loadBalance,2000);
+</script>
+
+
+</body>
+</html>
